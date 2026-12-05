@@ -1,4 +1,4 @@
-# Cinematography_Rater
+# Photography_Rater
 The idea behind the app is that users can receive ratings for their images based on the cinematic quality aka cinematography of the image. Each post contains a single image and text-based information regarding it, such as the location where the photo was taken and focal length.
 
 In the app:
@@ -31,11 +31,11 @@ And activate it:
 ```
 source venv/bin/activate
 ```
-6. Install flask:
+5. Install flask:
    ```
    pip install flask
    ```
-7. Create a database and fill the database using the command
+6. Create a database and fill the database using the command
       ```
       sqlite3 database.db < schema.sql 
       ```
@@ -45,7 +45,7 @@ source venv/bin/activate
       ```
       in the linux cli shell.
       
-8. Start the Flask application: 
+7. Start the Flask application: 
    ```python
    flask run
    ```
