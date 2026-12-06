@@ -8,8 +8,6 @@ def get_user(user_id):
     result = db.query(sql, [user_id])
     return result[0] if result else None
 
-
-
 def get_user_posts(user_id):
     sql = """
         SELECT I.id, I.title, U.id user_id, U.username, ROUND(AVG(R.overall_score),2) average_score, COUNT(R.id) review_count
@@ -42,14 +40,10 @@ def get_user_review_ratios(user_id):
 """
     return db.query(sql, [user_id, user_id, user_id, user_id])[0]
 
-
-
-
 def create_user(username, password):
     password_hash = generate_password_hash(password)
     sql = "INSERT INTO users (username, password_hash) VALUES (?, ?)"
     db.execute(sql, [username, password_hash])
-
 
 def check_login(username, password):
     sql = "SELECT id, password_hash FROM users WHERE username = ?"

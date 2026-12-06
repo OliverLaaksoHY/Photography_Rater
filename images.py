@@ -13,7 +13,6 @@ def add_image(title, image, description, focal_length, location, user_id, classe
     for class_title, value in classes:
         db.execute(sql, [image_id, class_title, value])
 
-
 def update_image(image_id, title, description, focal_length, location, user_id, classes):
     sql = """
         UPDATE images 
@@ -28,7 +27,6 @@ def update_image(image_id, title, description, focal_length, location, user_id, 
     sql = "INSERT INTO image_classes (image_id, title, value) VALUES (?, ?, ?)"
     for class_title, value in classes:
         db.execute(sql, [image_id, class_title, value])
-
 
 def remove_image(image_id):
     sql = "DELETE FROM image_classes WHERE image_id = ?"
