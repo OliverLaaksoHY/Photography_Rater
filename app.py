@@ -43,6 +43,41 @@ def check_csrf():
     if not token or token != session["csrf_token"]:
         abort(403)
 
+def parse_classes(form):
+    all_classes = images.get_all_classes()
+    classes = []
+    selected = {}
+    for entry in form.getlist("classes"):
+        if entry:
+            class_title, class_value = entry.split(":")
+            if class_title not in all_classes:
+                abort(403)
+            if class_value not in all_classes[class_title]:
+                abort(403)
+            classes.append((class_title, class_value))
+            selected[class_title] = class_value
+    return all_classes, classes, selected
+
+def image_filled(form):
+    return {
+        "title": form["title"],
+        "description": form["description"],
+        "focal_length": form["focal_length"],
+        "location": form["location"],
+    }
+
+def validate_image_fields(title, description, focal_length, location):
+    errors = []
+    if not title or len(title) > 50:
+        errors.append("Error: Title must be between 1 and 50 letters")
+    if not description or len(description) > 500:
+        errors.append("Error: Description must be between 1 and 500 letters")
+    if not re.search("^[1-9][0-9]{0,2}$", focal_length):
+        errors.append("Error: Focal length must be between 1mm and 999 mm")
+    if not location:
+        errors.append("Error: A location is required")
+    return errors
+
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
     user = users.get_user(user_id)
@@ -110,53 +145,45 @@ def edit_image(image_id):
     for entry in images.get_classes(image_id):
         classes[entry["title"]] = entry["value"]
 
-    return render_template("edit_image.html", image=image, classes=classes, all_classes=all_classes)
+    filled = {
+        "title": image["title"],
+        "description": image["description"],
+        "focal_length": image["focal_length"],
+        "location": image["geolocation"],
+    }
+
+    return render_template("edit_image.html", image=image, classes=classes,
+                           all_classes=all_classes, filled=filled)
 
 @app.route("/update_image", methods=["POST"])
 def update_image():
     check_csrf()
     require_login()
     image_id = request.form["image_id"]
-    try_fetch_image_with_rights(image_id)
+    image = try_fetch_image_with_rights(image_id)
 
     title = request.form["title"].strip()
-    if not title or len(title) > 50:
-        flash("Error: Title must be between 1 and 50 letters")
-        return redirect("/update_image")
-
-    description = request.form["description"]
-    if not description or len(description) > 500:
-        flash("Error: Description must be between 1 and 500 letters")
-        return redirect("/update_image")
+    description = request.form["description"].strip()
     focal_length = request.form["focal_length"]
-    if not re.search("^[1-9][0-9]{0,3}$", focal_length):
-        flash("Error: Focal length must be between 1mm and 999 mm")
-        return redirect("/update_image")
-
     location = request.form["location"].strip()
-    if not location:
-        flash("Error: A location is required")
-        return redirect("/update_image")
+    errors = validate_image_fields(title, description, focal_length, location)
 
-    user_id = session["user_id"]
+    all_classes, classes, selected = parse_classes(request.form)
+    filled = image_filled(request.form)
 
-    all_classes = images.get_all_classes()
-    classes = []
-    for entry in request.form.getlist("classes"):
-        if entry:
-            class_title, class_value = entry.split(":")
-            if class_title not in all_classes:
-                abort(403)
-            if class_value not in all_classes[class_title]:
-                abort(403)
-
-            classes.append((class_title, class_value))
-
+    if errors:
+        for error in errors:
+            flash(error)
+        return render_template("edit_image.html", image=image, classes=selected,
+                               all_classes=all_classes, filled=filled)
 
     try:
-        images.update_image(image_id, title, description, focal_length, location, user_id, classes)
+        images.update_image(image_id, title, description, focal_length, location,
+                            session["user_id"], classes)
     except sqlite3.IntegrityError:
-        return "Already exists"
+        flash("Error: Title already exists")
+        return render_template("edit_image.html", image=image, classes=selected,
+                               all_classes=all_classes, filled=filled)
 
     return redirect("/image/"+str(image_id))
 
@@ -173,33 +200,69 @@ def remove_image(image_id):
             return redirect("/")
         return redirect("/image/"+str(image_id))
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html", filled={})
+
+    username = request.form["username"].strip()
+    password1 = request.form["password1"]
+    password2 = request.form["password2"]
+
+    errors = []
+    if not username or len(username) > 50:
+        errors.append("Error: Username must be between 1 and 50 characters")
+    if not password1.strip():
+        errors.append("Error: A password is required")
+    if password1 != password2:
+        errors.append("Error: Passwords do not match")
+    if errors:
+        for error in errors:
+            flash(error)
+        filled = {"username": request.form["username"]}
+        return render_template("register.html", filled=filled)
+
+    try:
+        users.create_user(username, password1)
+    except sqlite3.IntegrityError:
+        flash("Error: Username taken")
+        filled = {"username": request.form["username"]}
+        return render_template("register.html", filled=filled)
+    flash("account successfully created")
+    return redirect("/login")
 
 @app.route("/add_image")
 def add_image():
     require_login()
     classes = images.get_all_classes()
-    return render_template("add_image.html", classes = classes)
-
-
+    return render_template("add_image.html", classes=classes, filled={}, selected={})
 
 @app.route("/create_review", methods=["POST"])
 def create_review():
     check_csrf()
     require_login()
-    score = request.form["score"]
     image_id = request.form["image_id"]
+    image = try_fetch_image(image_id)
 
+    errors = []
+    score = request.form["score"]
     if not re.search("^[0-5]$", score):
-        flash("Error: Score must be either 0, 1, 2, 3, 4 or 5")
-        return redirect("/image/"+str(image_id))
+        errors.append("Error: Score must be either 0, 1, 2, 3, 4 or 5")
     rationale = request.form["rationale"]
     if len(rationale) > 300:
-        flash("Error: Rationale has a max length of 300")
-        return redirect("/image/"+str(image_id))
-    try_fetch_image(image_id)
+        errors.append("Error: Rationale has a max length of 300")
+
+    if errors:
+        for error in errors:
+            flash(error)
+        classes = images.get_classes(image_id)
+        reviews = images.get_reviews(image_id)
+        filled = {
+            "score": request.form["score"],
+            "rationale": request.form["rationale"],
+        }
+        return render_template("show_image.html", image=image, classes=classes,
+                               reviews=reviews, filled=filled)
 
     images.add_review(image_id, session["user_id"], score, rationale)
     return redirect("/image/"+str(image_id))
@@ -210,91 +273,53 @@ def create_image():
     require_login()
 
     title = request.form["title"].strip()
-    if len(title) > 50 or not title:
-        flash("Error: Title must be between 1 and 50 letters")
-        return redirect("/add_image")
-
-    description = request.form["description"]
-    if len(description) > 500 or not description:
-        flash("Error: Description must be between 1 and 500 letters")
-        return redirect("/update_image")
+    description = request.form["description"].strip()
     focal_length = request.form["focal_length"]
-    if not re.search("^[1-9][0-9]{0,3}$", focal_length):
-        flash("Error: Focal length must be between 1mm and 999 mm")
-        return redirect("/add_image")
-
     location = request.form["location"].strip()
-    if not location:
-        flash("Error: A location is required")
-        return redirect("/add_image")
+    errors = validate_image_fields(title, description, focal_length, location)
 
     file = request.files["image"]
-    if not file:
-        flash("Error: No image given")
-        return redirect("/add_image")
-
-
-    if not (file.filename.lower().endswith(".jpg") or file.filename.lower().endswith(".png")):
-        flash("Error: Wrong file format (jpg or png)")
-        return redirect("/add_image")
+    if not file or not file.filename:
+        errors.append("Error: No image given")
+    elif not (file.filename.lower().endswith(".jpg") or file.filename.lower().endswith(".png")):
+        errors.append("Error: Wrong file format (jpg or png)")
 
     image = file.read()
     if len(image) > 10 * 1000 * 1000:
-        flash("Error: Image file size too large (above 10 MB)")
-        return redirect("/add_image")
-    user_id = session["user_id"]
+        errors.append("Error: Image file size too large (above 10 MB)")
 
+    all_classes, classes, selected = parse_classes(request.form)
+    filled = image_filled(request.form)
 
-    all_classes = images.get_all_classes()
-    classes = []
-    for entry in request.form.getlist("classes"):
-        if entry:
-            class_title, class_value = entry.split(":")
-            if class_title not in all_classes:
-                abort(403)
-            if class_value not in all_classes[class_title]:
-                abort(403)
-            classes.append((class_title, class_value))
+    if errors:
+        for error in errors:
+            flash(error)
+        return render_template("add_image.html", classes=all_classes,
+                               filled=filled, selected=selected)
+
     try:
-        images.add_image(title, image, description, focal_length, location, user_id, classes)
+        images.add_image(title, image, description, focal_length, location,
+                         session["user_id"], classes)
     except sqlite3.IntegrityError:
-        return "Already exists"
+        flash("Error: Title already exists")
+        return render_template("add_image.html", classes=all_classes,
+                               filled=filled, selected=selected)
 
     return redirect("/")
-
-
-@app.route("/create", methods=["POST"])
-def create():
-    username = request.form["username"]
-    password1 = request.form["password1"]
-    password2 = request.form["password2"]
-    if password1 != password2:
-        flash("Error: Passwords do not match")
-        return redirect("/register")
-
-    try:
-        users.create_user(username, password1)
-    except sqlite3.IntegrityError:
-        flash("Error: Username taken")
-        return redirect("/register")
-    flash("account successfully created")
-    return redirect("/login")
-
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
-        return render_template("login.html", next_page=request.referrer)
+        return render_template("login.html")
     if request.method == "POST":
         username = request.form["username"]
         password = request.form["password"]
-        next_page = request.form["next_page"]
         user_id = users.check_login(username, password)
         if user_id:
             session["user_id"] = user_id
             session["username"] = username
             session["csrf_token"] = secrets.token_hex(16)
-            return redirect(next_page)
+            return redirect("/")
 
         flash("Wrong username or password")
         return redirect("/login")
