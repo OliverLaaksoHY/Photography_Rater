@@ -10,7 +10,7 @@ def get_user(user_id):
 
 def get_user_posts(user_id):
     sql = """
-        SELECT I.id, I.title, U.id user_id, U.username, ROUND(AVG(R.overall_score),2) average_score, COUNT(R.id) review_count
+        SELECT I.id, I.title, U.id user_id, U.username, IFNULL(ROUND(AVG(R.overall_score),2), 0) average_score, COUNT(R.id) review_count
         FROM images I 
         JOIN Users U ON I.user_id = U.id
         LEFT JOIN Reviews R ON R.image_id = I.id

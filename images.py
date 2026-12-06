@@ -39,7 +39,7 @@ def remove_image(image_id):
     db.execute(sql, [image_id])
 def get_images(page, page_size):
     sql = """
-        SELECT I.id, I.title, U.id user_id, U.username, ROUND(AVG(R.overall_score),2) average_score, COUNT(R.id) review_count
+        SELECT I.id, I.title, U.id user_id, U.username, IFNULL(ROUND(AVG(R.overall_score),2), 0) average_score, COUNT(R.id) review_count
         FROM images I 
         JOIN Users U ON I.user_id = U.id
         LEFT JOIN Reviews R ON R.image_id = I.id
@@ -68,15 +68,20 @@ def search_image(query):
     like = "%"+query+"%"
     return db.query(sql, [like, like])
 
+def title_exists(title):
+    sql = "SELECT 1 FROM images WHERE title = ?"
+    return bool(db.query(sql, [title]))
+
 def get_image(image_id):
     sql = """
         SELECT I.id image_id, I.Image imagefile, I.title, I.description, I.focal_length, I.geolocation, U.username, I.user_id,
-        ROUND(AVG(R.overall_score),2) average_score,
+        IFNULL(ROUND(AVG(R.overall_score),2), 0) average_score,
         COUNT(R.id) review_count
         FROM images I
         LEFT JOIN users U on I.user_id = U.id
         LEFT JOIN reviews R ON I.id = R.image_id 
-        WHERE I.id = ?"""
+        WHERE I.id = ?
+        GROUP BY I.id"""
     result = db.query(sql, [image_id])
     return result[0] if result else None
 
@@ -98,6 +103,10 @@ def add_review(image_id, user_id, score, rationale):
     sql = """INSERT INTO reviews (image_id, user_id, overall_score, rationale)
     VALUES (?, ?, ?, ?)"""
     db.execute(sql, [image_id, user_id, score, rationale])
+
+def has_reviewed(image_id, user_id):
+    sql = "SELECT 1 FROM reviews WHERE image_id = ? AND user_id = ?"
+    return bool(db.query(sql, [image_id, user_id]))
 
 def get_reviews(image_id):
     sql = """

@@ -251,6 +251,8 @@ def create_review():
     rationale = request.form["rationale"]
     if len(rationale) > 300:
         errors.append("Error: Rationale has a max length of 300")
+    if images.has_reviewed(image_id, session["user_id"]):
+        errors.append("Error: You have already reviewed this image")
 
     if errors:
         for error in errors:
@@ -298,6 +300,10 @@ def create_image():
                                filled=filled, selected=selected)
 
     try:
+        if images.title_exists(title):
+            flash("Error: Title already exists")
+            return render_template("add_image.html", classes=all_classes,
+                                   filled=filled, selected=selected)
         images.add_image(title, image, description, focal_length, location,
                          session["user_id"], classes)
     except sqlite3.IntegrityError:
