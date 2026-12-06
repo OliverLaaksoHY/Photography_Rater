@@ -14,21 +14,21 @@
 <form action="/update_image" method="post">
   <p>
     <label for="title">Title:</label> <br />
-    <input type="text" name = "title" id="title" value = "{{image.title}}" maxlength="50" required/>
+    <input type="text" name = "title" id="title" value = "{{ filled.title }}" maxlength="50" required/>
   </p>
   
   <p>
     <label for="description">Description:</label> <br/>
-    <textarea name = "description" id="description" rows = "8" cols =60 maxlength="500" required>{{image.description}}</textarea>
+    <textarea name = "description" id="description" rows = "8" cols =60 maxlength="500" required>{{ filled.description }}</textarea>
   </p>
   
  <p>
     <label for="focal_length">Lens focal length:</label> <br/>
-    <input type="number" name = "focal_length" id="focal_length" value = "{{image.focal_length}}" pattern="[1-9][0-9]{0,3} required"/>
+    <input type="number" name = "focal_length" id="focal_length" value = "{{ filled.focal_length }}" pattern="[1-9][0-9]{0,2}" required/>
   </p>
   <p>
     <label for="location">Location:</label> <br/>
-    <input type="text" name = "location" id="location" value="{{image.geolocation}}" required/>
+    <input type="text" name = "location" id="location" value="{{ filled.location }}" required/>
   </p>
 
   {% for class in all_classes %}

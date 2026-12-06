@@ -27,9 +27,6 @@
 {% endif %}
 </ul>
 
-
-
-
 <h2>Reviews ({{image.review_count}})</h2>
 {% for review in reviews %}
 <div class="review">
@@ -43,11 +40,11 @@
 <form action ="/create_review" method="post">
   <p>
     <label for ="score">Score: </label> <br/>
-    <input type ="number" name = "score" id="score"size = "1" pattern="[0-5]" required>
+    <input type ="number" name = "score" id="score"size = "1" pattern="[0-5]" value="{{ filled.score }}" required>
   </p>
   <p>
     <label for="rationale">Review</label> </br>
-    <textarea name = "rationale" id="rationale" rows = "8" cols =60 maxlength="300"></textarea>
+    <textarea name = "rationale" id="rationale" rows = "8" cols =60 maxlength="300">{{ filled.rationale }}</textarea>
   </p>
   <input type = hidden name = "csrf_token" value = {{session.csrf_token}}>
   <input type = hidden name = "image_id" value = {{image.image_id}}>
