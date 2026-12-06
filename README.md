@@ -17,11 +17,11 @@ Tested with seed.py file; 1 000 users, 10 000 posts and 10 000 reviews. The page
 # How to test software
 1. Clone the repository:
    ```python
-   git clone https://github.com/OliverLaaksoHY/Cinematography_Rater
+   git clone https://github.com/OliverLaaksoHY/Photography_Rater
    ```
 3. Navigate to the project directory:
    ```python
-   cd Cinematography_Rater
+   cd Photography_Rater
    ```
 4. Create virtual environment
 ```
