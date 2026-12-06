@@ -7,11 +7,8 @@ from flask import Flask
 from flask import abort, flash, redirect, render_template, request, session, make_response
 import markupsafe
 
-
 import images
 import users
-
-
 
 app = Flask(__name__)
 app.secret_key = str(secrets.token_hex(16))
@@ -22,7 +19,6 @@ def show_lines(content):
     content = content.replace("\n", "<br />")
     return markupsafe.Markup(content)
 
-
 def try_fetch_image(image_id: int):
     image = images.get_image(image_id)
     if not image:
@@ -32,18 +28,14 @@ def try_fetch_image(image_id: int):
 def try_fetch_image_with_rights(image_id: int):
     image = images.get_image(image_id)
     if not image:
-        print("Aborting here")
         abort(404)
 
     if not session.get("user_id") or image["user_id"] != session["user_id"]:
-        print("Aborting here2")
-
         abort(403)
     return image
 
 def require_login():
     if not session.get("user_id"):
-        print("require_login")
         abort(403)
 
 def check_csrf():
@@ -58,7 +50,6 @@ def show_user(user_id):
         abort(403)
     imgs = users.get_user_posts(user_id)
     ratio = users.get_user_review_ratios(user_id)
-    print(ratio["review_count_given"])
     return render_template("show_user.html", user=user, images=imgs, ratio=ratio)
 
 @app.route("/")
@@ -89,27 +80,24 @@ def find_image():
 
     return render_template("find_image.html", query=query, results=results)
 
-
 @app.route("/imagefile/<int:image_id>")
 def show_imagefile(image_id):
     image = try_fetch_image(image_id)
     imagefile = image["imagefile"]
     if not imagefile:
-
         abort(404)
 
     response = make_response(bytes(imagefile))
     response.headers.set("Content-Type", "image/jpeg")
     return response
 
-
 @app.route("/image/<int:image_id>")
 def show_image(image_id):
     image = try_fetch_image(image_id)
     classes = images.get_classes(image_id)
     reviews = images.get_reviews(image_id)
-    print(reviews)
-    return render_template("show_image.html", image=image, classes=classes, reviews=reviews)
+    return render_template("show_image.html", image=image, classes=classes,
+                           reviews=reviews, filled={})
 
 @app.route("/edit_image/<int:image_id>")
 def edit_image(image_id):
