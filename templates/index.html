@@ -10,14 +10,18 @@
 
 <h2>Posts</h2>
 
-{% for image in images %}
-<div class="image">
-  <a href = "/image/{{ image.id }}">{{image.title}}</a> <br/>
-  Poster: <a href="/user/{{ image.user_id }}">{{ image.username }}</a> <br/>
-  Average-Score: {{ image.average_score }} <br/>
-  Review-Count: {{ image.review_count }}
-</div>
-{% endfor %}
+{% if images %}
+  {% for image in images %}
+  <div class="image">
+    <a href = "/image/{{ image.id }}">{{image.title}}</a> <br/>
+    Poster: <a href="/user/{{ image.user_id }}">{{ image.username }}</a> <br/>
+    Average-Score: {{ image.average_score }} <br/>
+    Review-Count: {{ image.review_count }}
+  </div>
+  {% endfor %}
+{% else %}
+  <p>No posts yet.</p>
+{% endif %}
 <p>
   <a href="/{{ page - 1 }}">&lt;&lt;</a>
   Page {{ page }}/{{ page_count }}
