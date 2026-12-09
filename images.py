@@ -59,11 +59,15 @@ def get_image_count():
 
 def search_image(query):
     sql = """
-    SELECT id, title
-    FROM images
-    WHERE description LIKE ?
-    OR title LIKE ?
-    ORDER BY id DESC
+    SELECT I.id, I.title, U.id user_id, U.username,
+           IFNULL(ROUND(AVG(R.overall_score),2), 0) average_score,
+           COUNT(R.id) review_count
+    FROM images I
+    JOIN users U ON I.user_id = U.id
+    LEFT JOIN reviews R ON R.image_id = I.id
+    WHERE I.description LIKE ? OR I.title LIKE ?
+    GROUP BY I.id
+    ORDER BY I.id DESC
     """
     like = "%"+query+"%"
     return db.query(sql, [like, like])
