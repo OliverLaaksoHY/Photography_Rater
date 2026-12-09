@@ -268,9 +268,9 @@ def create_review():
     score = request.form["score"]
     if not re.search("^[0-5]$", score):
         errors.append("Error: Score must be either 0, 1, 2, 3, 4 or 5")
-    rationale = request.form["rationale"]
-    if len(rationale) > 300:
-        errors.append("Error: Rationale has a max length of 300")
+    review_text = request.form["review_text"]
+    if len(review_text) > 300:
+        errors.append("Error: Review text must be at most 300 characters")
     if images.has_reviewed(image_id, session["user_id"]):
         errors.append("Error: You have already reviewed this image")
 
@@ -281,12 +281,12 @@ def create_review():
         reviews = images.get_reviews(image_id)
         filled = {
             "score": request.form["score"],
-            "rationale": request.form["rationale"],
+            "review_text": request.form["review_text"],
         }
         return render_template("show_image.html", image=image, classes=classes,
                                reviews=reviews, filled=filled)
 
-    images.add_review(image_id, session["user_id"], score, rationale)
+    images.add_review(image_id, session["user_id"], score, review_text)
     return redirect("/image/"+str(image_id))
 
 @app.route("/create_image", methods=["POST"])

@@ -18,7 +18,7 @@ CREATE TABLE reviews (
     image_id INTEGER REFERENCES images,
     user_id INTEGER REFERENCES users,
     overall_score INTEGER,
-    rationale TEXT
+    review_text TEXT
 );
 
 CREATE TABLE classes (

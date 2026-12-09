@@ -31,7 +31,7 @@
 {% for review in reviews %}
 <div class="review">
   <h3> <a href="/user/{{review.user_id}}">{{review.username}}:</a> {{review.score}} / 5  </h3>
-  <p>{{review.rationale}}</p>
+  <p>{{review.review_text}}</p>
 </div>
 {% endfor %}
 
@@ -43,8 +43,8 @@
     <input type ="number" name = "score" id="score"size = "1" pattern="[0-5]" value="{{ filled.score }}" required>
   </p>
   <p>
-    <label for="rationale">Review</label> </br>
-    <textarea name = "rationale" id="rationale" rows = "8" cols =60 maxlength="300">{{ filled.rationale }}</textarea>
+    <label for="review_text">Review text</label> </br>
+    <textarea name = "review_text" id="review_text" rows = "8" cols =60 maxlength="300">{{ filled.review_text }}</textarea>
   </p>
   <input type = hidden name = "csrf_token" value = {{session.csrf_token}}>
   <input type = hidden name = "image_id" value = {{image.image_id}}>

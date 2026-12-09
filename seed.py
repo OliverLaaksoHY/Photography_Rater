@@ -40,7 +40,7 @@ for i in range(1, review_count + 1):
 
     db.execute(
         """INSERT INTO reviews
-           (image_id, user_id, overall_score, rationale)
+           (image_id, user_id, overall_score, review_text)
            VALUES (?, ?, ?, ?)""",
         [image_id, user_id, random.randint(0, 5), "review" + str(i)]
     )

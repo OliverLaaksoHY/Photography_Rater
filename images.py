@@ -99,10 +99,10 @@ def get_all_classes():
         classes[title].append(value)
     return classes
 
-def add_review(image_id, user_id, score, rationale):
-    sql = """INSERT INTO reviews (image_id, user_id, overall_score, rationale)
+def add_review(image_id, user_id, score, review_text):
+    sql = """INSERT INTO reviews (image_id, user_id, overall_score, review_text)
     VALUES (?, ?, ?, ?)"""
-    db.execute(sql, [image_id, user_id, score, rationale])
+    db.execute(sql, [image_id, user_id, score, review_text])
 
 def has_reviewed(image_id, user_id):
     sql = "SELECT 1 FROM reviews WHERE image_id = ? AND user_id = ?"
@@ -110,7 +110,7 @@ def has_reviewed(image_id, user_id):
 
 def get_reviews(image_id):
     sql = """
-            SELECT reviews.overall_score score, users.id user_id, users.username, reviews.rationale
+            SELECT reviews.overall_score score, users.id user_id, users.username, reviews.review_text
             FROM reviews, users
             WHERE reviews.image_id = ? AND reviews.user_id = users.id
             ORDER BY reviews.id DESC  
