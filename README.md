@@ -11,8 +11,17 @@ In the app:
 - In addition to the main images, the app includes reviews. Users can add reviews related to their own “posts” and those of other users.
 
 # Functionality with large data
-Tested with seed.py file; 1 000 users, 10 000 posts and 10 000 reviews. The pages of the website loaded a bit slow, but each image could be viewed and systems like adding posts worked.  
 
+Tested the app with "database.db" and "seed.py" with 1 000 users, 10 000 images and 1 000 000 reviews. The database file size was 1.2 GB.
+I tested the front page. Without an index it loaded in a couple of seconds. I added only this index:
+
+```sql
+CREATE INDEX idx_reviews_image_id ON reviews (image_id);
+```
+
+After adding the index, the same page loaded instantly .
+
+Run `python seed.py` to create the test data.
 
 # How to test software
 1. Clone the repository:

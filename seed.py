@@ -8,7 +8,7 @@ db.execute("DELETE FROM images")
 db.execute("DELETE FROM users")
 
 user_count = 1000
-image_count = 10**5
+image_count = 10**4
 review_count = 10**6
 # USERS
 for i in range(1, user_count + 1):
